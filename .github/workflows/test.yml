@@ -29,19 +29,17 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            adb install -r Dimaag-v16.apk
+            adb install -r Dimaag-v17.apk
             adb shell am start -n com.dimaag.app/.MainActivity
             sleep 6
             adb exec-out screencap -p > screenshot1.png
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui1.xml
             echo "== video check: Video Banao dabao ==" > video-check.txt
-            python3 -c "import xml.etree.ElementTree as ET,re; r=ET.parse('ui1.xml').getroot(); n=[e for e in r.iter('node') if e.get('text','').startswith('Video Banao')]; b=re.findall(r'\\d+', n[0].get('bounds')) if n else []; print(((int(b[0])+int(b[2]))//2), ((int(b[1])+int(b[3]))//2)) if len(b)==4 else print('')" > tap.txt || true
-            cat tap.txt >> video-check.txt || true
-            read TX TY < tap.txt || true
-            if [ -n "$TX" ] && [ -n "$TY" ]; then adb shell input tap $TX $TY; echo "tap $TX $TY" >> video-check.txt; else echo "Video button nahi mila" >> video-check.txt; fi
-            sleep 30
+            python3 -c "import xml.etree.ElementTree as ET,re,subprocess; r=ET.parse('ui1.xml').getroot(); n=[e for e in r.iter('node') if e.get('text','').startswith('Video Banao')]; b=re.findall(r'\d+',n[0].get('bounds')) if n else []; x=(int(b[0])+int(b[2]))//2 if len(b)==4 else 0; y=(int(b[1])+int(b[3]))//2 if len(b)==4 else 0; open('video-check.txt','a').write('coords %d %d\n'%(x,y)); subprocess.run(['adb','shell','input','tap',str(x),str(y)]) if x else None; open('video-check.txt','a').write('tap ho gaya\n' if x else 'Video button nahi mila\n')"
+            sleep 35
             adb exec-out screencap -p > screenshot2.png || true
             adb shell uiautomator dump /sdcard/ui2.xml && adb pull /sdcard/ui2.xml ui2.xml || true
+            python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('ui2.xml').getroot(); ts=[e.get('text') for e in r.iter('node') if e.get('text')]; open('video-check.txt','a').write('screen text: '+' | '.join(ts)+'\n')" || true
             echo "== Movies/Dimaag ==" >> video-check.txt
             adb shell ls -l /sdcard/Movies/Dimaag/ >> video-check.txt 2>&1 || true
             echo "== Pictures/Dimaag ==" >> video-check.txt
