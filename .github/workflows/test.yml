@@ -34,19 +34,20 @@ jobs:
             sleep 6
             adb exec-out screencap -p > screenshot1.png
             adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui1.xml
-            adb shell input tap 540 1500
-            sleep 2
-            adb exec-out screencap -p > screenshot2.png
-            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui2.xml
-            adb shell input tap 540 1700
-            sleep 2
-            adb shell input tap 540 1700
+            echo "== video check: Video Banao dabao ==" > video-check.txt
+            python3 -c "import xml.etree.ElementTree as ET,re,subprocess; r=ET.parse('ui1.xml').getroot(); n=[e for e in r.iter('node') if e.get('text','').startswith('Video Banao')]; b=re.findall(r'\\d+',n[0].get('bounds')) if n else []; x=(int(b[0])+int(b[2]))//2 if len(b)==4 else 0; y=(int(b[1])+int(b[3]))//2 if len(b)==4 else 0; open('video-check.txt','a').write('coords %d %d\\n'%(x,y)); subprocess.run(['adb','shell','input','tap',str(x),str(y)]) if x else None; open('video-check.txt','a').write('tap ho gaya\\n' if x else 'Video button nahi mila\\n')"
             sleep 300
-            adb exec-out screencap -p > screenshot3.png
-            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui3.xml
-            adb shell ls -l /sdcard/Android/data/com.dimaag.app/files/ > files.txt 2>&1 || true
-            adb pull /sdcard/Android/data/com.dimaag.app/files/video-check.txt video-check.txt || echo "video-check.txt not found" > video-check.txt
+            adb exec-out screencap -p > screenshot2.png || true
+            adb shell uiautomator dump /sdcard/ui2.xml && adb pull /sdcard/ui2.xml ui2.xml || true
+            python3 -c "import xml.etree.ElementTree as ET; r=ET.parse('ui2.xml').getroot(); ts=[e.get('text') for e in r.iter('node') if e.get('text')]; open('video-check.txt','a').write('screen text: '+' | '.join(ts)+'\\n')" || true
+            echo "== Movies/Dimaag ==" >> video-check.txt
+            adb shell ls -l /sdcard/Movies/Dimaag/ >> video-check.txt 2>&1 || true
+            echo "== Pictures/Dimaag ==" >> video-check.txt
+            adb shell ls -l /sdcard/Pictures/Dimaag/ >> video-check.txt 2>&1 || true
+            echo "== MP4 khojo ==" >> video-check.txt
+            adb shell find /sdcard/Movies -type f >> video-check.txt 2>&1 || true
             cat video-check.txt
+            adb logcat -d > logcat.txt
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
@@ -54,10 +55,9 @@ jobs:
           name: test-results
           path: |
             screenshot1.png
-            screenshot2.png
-            screenshot3.png
             ui1.xml
+            screenshot2.png
             ui2.xml
-            ui3.xml
-            files.txt
             video-check.txt
+            logcat.txt
+          if-no-files-found: ignore
