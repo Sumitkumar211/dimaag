@@ -29,7 +29,7 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            adb install -r Dimaag-v8.apk
+            adb install -r Dimaag-v9.apk
             adb shell am start -n com.dimaag.app/.MainActivity
             sleep 6
             adb exec-out screencap -p > screenshot1.png
